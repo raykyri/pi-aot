@@ -19,6 +19,11 @@ const modules = new Map<string, Promise<CodemodeWasmModule>>();
  * compiled executable. A failed load is retried on the next call.
  */
 export function loadQuickJSWasm(path?: string): Promise<CodemodeWasmModule> {
+	if (typeof (globalThis as { WebAssembly?: unknown }).WebAssembly === "undefined") {
+		return Promise.reject(
+			new Error("Codemode requires WebAssembly, which is unavailable in this runtime (e.g. Porffor AOT)."),
+		);
+	}
 	const resolved = path ?? createRequire(import.meta.url).resolve("quickjs-wasi/quickjs.wasm");
 	let module = modules.get(resolved);
 	if (!module) {

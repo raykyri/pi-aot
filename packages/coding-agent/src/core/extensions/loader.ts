@@ -11,6 +11,7 @@ import type { Provider } from "@earendil-works/pi-ai";
 import { mcpNamespace } from "@earendil-works/pi-mcp";
 import type { KeyId } from "@earendil-works/pi-tui";
 import type { createJiti } from "jiti";
+import { resolveStaticExtension } from "./static-registry.ts";
 import { CONFIG_DIR_NAME, getAgentDir, isBunBinary, isBundledNode } from "../../config.ts";
 import { canonicalizePath, pathsEqual, resolvePath } from "../../utils/paths.ts";
 import { createEventBus, type EventBus } from "../event-bus.ts";
@@ -617,6 +618,21 @@ function isCurrentCacheToken(cacheToken: ExtensionCacheToken | undefined): cache
 }
 
 async function loadExtensionModule(extensionPath: string, cacheToken?: ExtensionCacheToken) {
+	const staticFactory = resolveStaticExtension(extensionPath);
+	if (staticFactory) {
+		return staticFactory;
+	}
+
+	const isAotNoJiti =
+		typeof (globalThis as { __porffor_node_loop?: unknown }).__porffor_node_loop === "function" ||
+		process.env.PI_PORFFOR === "1" ||
+		process.env.PI_NO_JITI === "1";
+	if (isAotNoJiti) {
+		throw new Error(
+			`Runtime extension loading via jiti is disabled in AOT/Porffor builds. Register '${extensionPath}' in core/extensions/static-registry.ts at compile time.`,
+		);
+	}
+
 	if (isCurrentCacheToken(cacheToken)) {
 		const cachedFactory = extensionCache.get(extensionPath);
 		if (cachedFactory) {

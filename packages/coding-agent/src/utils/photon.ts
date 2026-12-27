@@ -114,6 +114,10 @@ function patchPhotonWasmRead(): () => void {
  * Returns cached module on subsequent calls.
  */
 export async function loadPhoton(): Promise<typeof import("@silvia-odwyer/photon-node") | null> {
+	if (typeof (globalThis as { WebAssembly?: unknown }).WebAssembly === "undefined") {
+		return null;
+	}
+
 	if (photonModule) {
 		return photonModule;
 	}
